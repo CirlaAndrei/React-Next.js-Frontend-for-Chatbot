@@ -1,11 +1,12 @@
 // src/components/documents/DocumentPanel.tsx
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Upload, FileText, X, ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface Document {
   id: string;
+  documentId?: string;  // Some APIs return documentId instead of id
   fileName: string;
   uploadDate: string;
   chunkCount: number;
@@ -57,7 +58,7 @@ export function DocumentPanel() {
   };
 
   // Load documents when component mounts
-  useState(() => {
+  useEffect(() => {
     fetchDocuments();
   }, []);
 
@@ -113,34 +114,41 @@ export function DocumentPanel() {
           </p>
         ) : (
           <div className="space-y-3">
-            {documents.map((doc) => (
-              <div key={doc.id} className="border rounded-lg p-3 hover:bg-gray-50">
-                <div className="flex justify-between items-start">
-                  <div className="flex items-start space-x-2">
-                    <FileText className="w-4 h-4 text-gray-500 mt-1" />
-                    <div>
-                      <p className="text-sm font-medium text-gray-800 line-clamp-1">
-                        {doc.fileName || 'Unnamed document'}
-                      </p>
-                      <p className="text-xs text-gray-500">
-                        {doc.chunkCount || 0} chunks
-                      </p>
+            {documents.map((doc) => {
+              // Use documentId if id doesn't exist, and ensure we have a string
+              const docId = doc.id || doc.documentId;
+              // Skip if no valid ID
+              if (!docId) return null;
+              
+              return (
+                <div key={docId} className="border rounded-lg p-3 hover:bg-gray-50">
+                  <div className="flex justify-between items-start">
+                    <div className="flex items-start space-x-2">
+                      <FileText className="w-4 h-4 text-gray-500 mt-1" />
+                      <div>
+                        <p className="text-sm font-medium text-gray-800 line-clamp-1">
+                          {doc.fileName || 'Unnamed document'}
+                        </p>
+                        <p className="text-xs text-gray-500">
+                          {doc.chunkCount || 0} chunks
+                        </p>
+                      </div>
                     </div>
+                    <button
+                      onClick={() => deleteDocument(docId)}
+                      className="p-1 hover:bg-red-100 rounded"
+                    >
+                      <X className="w-4 h-4 text-gray-500 hover:text-red-500" />
+                    </button>
                   </div>
-                  <button
-                    onClick={() => deleteDocument(doc.id)}
-                    className="p-1 hover:bg-red-100 rounded"
-                  >
-                    <X className="w-4 h-4 text-gray-500 hover:text-red-500" />
-                  </button>
+                  {doc.preview && (
+                    <p className="text-xs text-gray-600 mt-2 line-clamp-2">
+                      {doc.preview}
+                    </p>
+                  )}
                 </div>
-                {doc.preview && (
-                  <p className="text-xs text-gray-600 mt-2 line-clamp-2">
-                    {doc.preview}
-                  </p>
-                )}
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
